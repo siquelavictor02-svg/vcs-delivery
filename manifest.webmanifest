@@ -1,0 +1,10 @@
+{
+  "name": "VCS Delivery",
+  "short_name": "VCS Delivery",
+  "description": "Pedidos de entregas em Morrumbene e Maxixe",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f2f6f2",
+  "theme_color": "#123b27",
+  "icons": []
+}

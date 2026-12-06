@@ -1,0 +1,23 @@
+VCS DELIVERY — PRIMEIRA VERSÃO (PROTÓTIPO)
+
+O que está incluído:
+- Formulário para o cliente pedir uma entrega.
+- Painel de administração protegido por PIN.
+- Lista de pedidos, filtro por estado e exportação CSV.
+- Estrutura PWA para instalação no Android quando publicada num endereço HTTPS.
+
+IMPORTANTE — LIMITAÇÃO DESTA VERSÃO:
+Esta é uma demonstração local. Os pedidos ficam guardados no navegador/dispositivo onde foram criados. Não são enviados automaticamente para um painel central nem partilhados entre telemóveis.
+Para o funcionamento real pretendido (clientes em vários telemóveis e painel central da VCS), é necessário configurar uma base de dados online, autenticação do administrador e alojamento HTTPS. Isso exige criar/configurar uma conta num serviço como Supabase ou Firebase e fornecer as credenciais do projecto.
+
+ACESSO DE DEMONSTRAÇÃO:
+PIN inicial: 2468
+Altere ADMIN_PIN no ficheiro app.js antes de qualquer demonstração com dados reais.
+
+COMO TESTAR:
+1. Extraia o ZIP.
+2. Abra index.html num navegador moderno para testar o formulário e painel no mesmo dispositivo.
+3. Para instalar como aplicação PWA no Android, os ficheiros devem ser publicados num servidor HTTPS. Depois abra o endereço no Chrome e escolha "Instalar aplicação" ou "Adicionar ao ecrã inicial".
+
+PRÓXIMO PASSO:
+Configurar a base de dados online e alojamento para que cada pedido submetido por um cliente apareça no painel central da VCS.
