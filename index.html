@@ -12,8 +12,9 @@
 <body>
 <header class="topbar">
   <div class="brand"><div class="mark">VCS</div><div><strong>VCS DELIVERY</strong><small>MORRUMBENE · MAXIXE</small></div></div>
-  <button class="ghost" id="adminOpen">Administração</button>
+  <button class="ghost" id="adminOpen" type="button">Administração</button>
 </header>
+
 <main>
   <section class="hero">
     <div class="eyebrow">ENTREGAS RÁPIDAS E RESPONSÁVEIS</div>
@@ -21,46 +22,98 @@
     <p>Mais conforto. Mais segurança.</p>
     <div class="hero-tag">Faça o seu pedido em poucos passos.</div>
   </section>
+
   <section class="panel" id="orderSection">
     <div class="section-head"><div><span class="step">01 / PEDIDO</span><h2>Solicitar entrega</h2></div><span class="pill">Cliente</span></div>
     <form id="orderForm">
-      <label for="customer">Seu nome</label><input id="customer" name="customer" required placeholder="Nome completo">
+      <label for="customer">Seu nome</label>
+      <input id="customer" name="customer" required autocomplete="name" placeholder="Nome completo">
       <div class="two">
-        <div><label for="phone">Telefone</label><input id="phone" name="phone" required inputmode="tel" placeholder="8X XXX XXXX"></div>
-        <div><label for="service">Tipo de serviço</label><select id="service" name="service" required>
-          <option value="">Seleccione</option><option>Compras / supermercado</option><option>Pequenas encomendas</option><option>Documentos</option><option>Medicamentos</option><option>Recolha e entrega de produtos</option><option>Outro</option>
-        </select></div>
+        <div>
+          <label for="phone">Telefone</label>
+          <input id="phone" name="phone" required inputmode="tel" autocomplete="tel" placeholder="8X XXX XXXX">
+        </div>
+        <div>
+          <label for="service">Tipo de serviço</label>
+          <select id="service" name="service" required>
+            <option value="">Seleccione</option>
+            <option>Compras / supermercado</option>
+            <option>Pequenas encomendas</option>
+            <option>Documentos</option>
+            <option>Medicamentos</option>
+            <option>Recolha e entrega de produtos</option>
+            <option>Outro</option>
+          </select>
+        </div>
       </div>
-      <label for="pickup">Local de recolha</label><input id="pickup" name="pickup" required placeholder="Onde devemos recolher?">
-      <label for="destination">Local de entrega</label><input id="destination" name="destination" required placeholder="Onde devemos entregar?">
-      <label for="details">Descrição do pedido</label><textarea id="details" name="details" rows="3" placeholder="Indique o que deve ser recolhido/comprado ou outras instruções."></textarea>
-      <button class="primary full" type="submit">Enviar pedido</button>
+      <label for="pickup">Local de recolha</label>
+      <input id="pickup" name="pickup" required placeholder="Onde devemos recolher?">
+      <label for="destination">Local de entrega</label>
+      <input id="destination" name="destination" required placeholder="Onde devemos entregar?">
+      <label for="details">Descrição do pedido</label>
+      <textarea id="details" name="details" rows="3" placeholder="Indique o que deve ser recolhido/comprado ou outras instruções."></textarea>
+      <button class="primary full" id="sendOrderBtn" type="submit">Enviar pedido</button>
       <p class="hint">A equipa VCS entrará em contacto para confirmar disponibilidade e preço antes da entrega.</p>
-      <div id="customerNotice" class="notice" role="status"></div>
+      <div id="customerNotice" class="notice" role="status" aria-live="polite"></div>
     </form>
   </section>
-  <section class="trust"><div>✓ Atendimento em Morrumbene e Maxixe</div><div>✓ Confirmação antes da entrega</div><div>✓ Condução defensiva e responsável</div></section>
+
+  <section class="trust">
+    <div>✓ Atendimento em Morrumbene e Maxixe</div>
+    <div>✓ Confirmação antes da entrega</div>
+    <div>✓ Condução defensiva e responsável</div>
+  </section>
   <footer>VCS DELIVERY <span>·</span> 87 266 8834</footer>
 </main>
+
 <div class="modal hidden" id="adminModal">
   <div class="modal-card">
-    <button class="close" id="closeAdmin" aria-label="Fechar">×</button>
+    <button class="close" id="closeAdmin" aria-label="Fechar" type="button">×</button>
+
     <div id="loginView">
-      <span class="step">ÁREA RESTRITA</span><h2>Painel de administração</h2>
-      <p class="muted">Introduza o código de acesso.</p>
-      <label for="pin">Código de acesso</label><input id="pin" type="password" inputmode="numeric" placeholder="PIN de demonstração">
-      <button class="primary full" id="loginBtn">Entrar</button><p class="hint">PIN inicial de demonstração: <b>2468</b>. Altere-o no ficheiro app.js antes de usar.</p>
-      <div id="loginError" class="error"></div>
+      <span class="step">ÁREA RESTRITA</span>
+      <h2>Painel de administração</h2>
+      <p class="muted">Entre com o e-mail e a palavra-passe do administrador.</p>
+      <form id="loginForm">
+        <label for="adminEmail">E-mail</label>
+        <input id="adminEmail" type="email" autocomplete="username" required placeholder="E-mail de administrador">
+        <label for="adminPassword">Palavra-passe</label>
+        <input id="adminPassword" type="password" autocomplete="current-password" required placeholder="Palavra-passe">
+        <button class="primary full" id="loginBtn" type="submit">Entrar</button>
+      </form>
+      <div id="loginError" class="error" role="alert"></div>
     </div>
+
     <div id="dashboard" class="hidden">
-      <div class="section-head"><div><span class="step">VCS / GESTÃO</span><h2>Pedidos recebidos</h2></div><button class="ghost" id="logoutBtn">Sair</button></div>
-      <div class="stats"><div><b id="totalCount">0</b><small>Total</small></div><div><b id="pendingCount">0</b><small>Pendentes</small></div><div><b id="doneCount">0</b><small>Concluídos</small></div></div>
-      <div class="toolbar"><select id="filterStatus"><option value="Todos">Todos os estados</option><option>Pendente</option><option>Em andamento</option><option>Concluído</option><option>Cancelado</option></select><button class="ghost" id="exportBtn">Exportar CSV</button></div>
+      <div class="section-head">
+        <div><span class="step">VCS / GESTÃO</span><h2>Pedidos recebidos</h2></div>
+        <button class="ghost" id="logoutBtn" type="button">Sair</button>
+      </div>
+      <div class="stats">
+        <div><b id="totalCount">0</b><small>Total</small></div>
+        <div><b id="pendingCount">0</b><small>Pendentes</small></div>
+        <div><b id="doneCount">0</b><small>Concluídos</small></div>
+      </div>
+      <div class="toolbar">
+        <select id="filterStatus">
+          <option value="Todos">Todos os estados</option>
+          <option>Pendente</option>
+          <option>Em andamento</option>
+          <option>Concluído</option>
+          <option>Cancelado</option>
+        </select>
+        <button class="ghost" id="refreshBtn" type="button">Actualizar</button>
+        <button class="ghost" id="exportBtn" type="button">Exportar CSV</button>
+      </div>
+      <div id="adminNotice" class="notice" role="status" aria-live="polite"></div>
       <div id="ordersList" class="orders-list"></div>
-      <p class="hint warning">Demonstração: os pedidos ficam guardados apenas neste navegador/dispositivo. Para receber pedidos de vários clientes num painel central, é necessário ligar uma base de dados online e publicar a aplicação.</p>
+      <p class="hint">Os pedidos são guardados na base de dados online da VCS Delivery.</p>
     </div>
   </div>
 </div>
-<script src="app.js"></script>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./config.js"></script>
+<script src="./app.js"></script>
 </body>
 </html>
