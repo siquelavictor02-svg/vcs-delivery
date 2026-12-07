@@ -1,222 +1,323 @@
-// VCS Delivery — integração com Supabase
 (() => {
   "use strict";
 
-  const $ = (id) => document.getElementById(id);
-  const STATUS_OPTIONS = ["Pendente", "Em andamento", "Concluído", "Cancelado"];
+  const $ = id => document.getElementById(id);
+  const db = window.supabase.createClient(
+    window.VCS_SUPABASE_URL,
+    window.VCS_SUPABASE_PUBLISHABLE_KEY
+  );
 
-  const supabaseUrl = window.VCS_SUPABASE_URL;
-  const supabaseKey = window.VCS_SUPABASE_PUBLISHABLE_KEY;
+  let orders = [];
 
-  if (!window.supabase || !supabaseUrl || !supabaseKey) {
-    console.error("Configuração Supabase em falta. Verifique config.js e a ligação à biblioteca Supabase.");
-    const notice = $("customerNotice");
-    if (notice) {
-      notice.textContent = "A aplicação não conseguiu carregar a ligação à base de dados. Tente novamente mais tarde.";
-      notice.classList.add("show");
-    }
-    return;
+  const statuses = [
+    ["pendente", "Pendente"],
+    ["aceite", "Aceite"],
+    ["rejeitado", "Rejeitado"],
+    ["em_andamento", "Em andamento"],
+    ["concluido", "Concluído"]
+  ];
+
+  function notice(el, message, error = false) {
+    el.textContent = message;
+    el.classList.add("show");
+    el.classList.toggle("error", error);
   }
 
-  const db = window.supabase.createClient(supabaseUrl, supabaseKey);
-  const modal = $("adminModal");
-  let currentOrders = [];
-
-  function showNotice(element, message, isError = false) {
-    element.textContent = message;
-    element.classList.add("show");
-    element.classList.toggle("error", isError);
+  function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, c => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;",
+      '"': "&quot;", "'": "&#39;"
+    })[c]);
   }
 
-  function makeOrderCode() {
-    return "VCS-" + Date.now().toString(36).toUpperCase();
+  function date(value) {
+    return value
+      ? new Date(value).toLocaleString("pt-PT")
+      : "Data indisponível";
   }
 
-  $("adminOpen").addEventListener("click", () => {
-    modal.classList.remove("hidden");
+  // Recuperação da palavra-passe
+  function showRecovery() {
     $("loginView").classList.remove("hidden");
-    $("dashboard").classList.add("hidden");
-    $("loginError").textContent = "";
+
+    let box = $("recoveryView");
+
+    if (!box) {
+      box = document.createElement("section");
+      box.id = "recoveryView";
+      box.innerHTML = `
+        <h2>Nova palavra-passe</h2>
+        <p class="muted">Define uma nova palavra-passe para a administração.</p>
+        <form id="recoveryForm">
+          <label for="newPassword">Nova palavra-passe</label>
+          <input id="newPassword" type="password" minlength="8" required>
+          <label for="confirmPassword">Confirmar palavra-passe</label>
+          <input id="confirmPassword" type="password" minlength="8" required>
+          <button class="primary full" type="submit" id="recoveryBtn">
+            Guardar nova palavra-passe
+          </button>
+        </form>
+        <div id="recoveryMessage" class="notice"></div>
+      `;
+      $("loginView").appendChild(box);
+
+      $("recoveryForm").addEventListener("submit", async e => {
+        e.preventDefault();
+
+        const password = $("newPassword").value;
+        const confirm = $("confirmPassword").value;
+        const btn = $("recoveryBtn");
+        const msg = $("recoveryMessage");
+
+        if (password.length < 8) {
+          notice(msg, "A palavra-passe deve ter pelo menos 8 caracteres.", true);
+          return;
+        }
+
+        if (password !== confirm) {
+          notice(msg, "As palavras-passe não coincidem.", true);
+          return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = "A guardar...";
+
+        try {
+          const { error } = await db.auth.updateUser({
+            password
+          });
+          if (error) throw error;
+
+          notice(msg, "Palavra-passe alterada com sucesso. Já podes entrar na administração.");
+          $("loginForm").classList.remove("hidden");
+          box.classList.add("hidden");
+        } catch (err) {
+          console.error(err);
+          notice(msg, "Não foi possível alterar a palavra-passe. Pede um novo link de recuperação.", true);
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Guardar nova palavra-passe";
+        }
+      });
+    }
+
+    $("loginForm").classList.add("hidden");
+    box.classList.remove("hidden");
+  }
+
+  db.auth.onAuthStateChange((event) => {
+    if (event === "PASSWORD_RECOVERY") {
+      showRecovery();
+    }
   });
 
-  $("closeAdmin").addEventListener("click", () => modal.classList.add("hidden"));
-  modal.addEventListener("click", (event) => {
-    if (event.target === modal) modal.classList.add("hidden");
-  });
+  // Página do cliente
+  $("orderForm").addEventListener("submit", async e => {
+    e.preventDefault();
 
-  $("orderForm").addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const button = $("sendOrderBtn");
-    const notice = $("customerNotice");
+    const form = e.currentTarget;
+    const btn = $("sendOrderBtn");
+    const msg = $("customerNotice");
     const data = Object.fromEntries(new FormData(form).entries());
 
-    button.disabled = true;
-    button.textContent = "A enviar...";
-    notice.classList.remove("show");
-    notice.classList.remove("error");
-
-    const record = {
-      codigo: makeOrderCode(),
-      nome: String(data.customer).trim(),
-      telefone: String(data.phone).trim(),
-      servico: String(data.service).trim(),
-      local_recolha: String(data.pickup).trim(),
-      local_entrega: String(data.destination).trim(),
-      detalhes: String(data.details || "").trim()
-    };
+    btn.disabled = true;
+    btn.textContent = "A enviar...";
 
     try {
-      const { error } = await db.from("pedidos").insert([record]);
+      const description = [
+        "Serviço: " + data.service,
+        data.details ? "Detalhes: " + data.details : ""
+      ].filter(Boolean).join("\n");
+
+      const { data: result, error } = await db
+        .from("vcs_orders")
+        .insert({
+          customer_name: data.customer.trim(),
+          customer_phone: data.phone.trim(),
+          pickup_location: data.pickup.trim(),
+          destination: data.destination.trim(),
+          description,
+          status: "pendente"
+        })
+        .select("order_number")
+        .single();
+
       if (error) throw error;
 
-      showNotice(notice, `Pedido ${record.codigo} enviado com sucesso! A equipa VCS entrará em contacto para confirmar.`);
+      notice(msg, "Pedido " + result.order_number +
+        " enviado com sucesso! A equipa VCS entrará em contacto.");
       form.reset();
-    } catch (error) {
-      console.error("Erro ao enviar pedido:", error);
-      showNotice(notice, "Não foi possível enviar o pedido. Verifique a Internet e tente novamente. Se o problema continuar, contacte a VCS.", true);
+
+    } catch (err) {
+      console.error("Erro ao enviar pedido:", err);
+      notice(msg, "Não foi possível enviar o pedido. Tente novamente.", true);
     } finally {
-      button.disabled = false;
-      button.textContent = "Enviar pedido";
+      btn.disabled = false;
+      btn.textContent = "Enviar pedido";
     }
   });
 
-  $("loginForm").addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const button = $("loginBtn");
-    const errorBox = $("loginError");
-    button.disabled = true;
-    button.textContent = "A entrar...";
-    errorBox.textContent = "";
+  // Administração
+  $("adminOpen").addEventListener("click", () => {
+    $("adminModal").classList.remove("hidden");
+    $("loginView").classList.remove("hidden");
+    $("dashboard").classList.add("hidden");
+  });
+
+  $("closeAdmin").addEventListener("click", () =>
+    $("adminModal").classList.add("hidden")
+  );
+
+  $("adminModal").addEventListener("click", e => {
+    if (e.target === $("adminModal")) {
+      $("adminModal").classList.add("hidden");
+    }
+  });
+
+  $("loginForm").addEventListener("submit", async e => {
+    e.preventDefault();
+
+    const btn = $("loginBtn");
+    const msg = $("loginError");
+    btn.disabled = true;
+    btn.textContent = "A entrar...";
+    msg.textContent = "";
 
     try {
-      const email = $("adminEmail").value.trim();
-      const password = $("adminPassword").value;
-      const { error } = await db.auth.signInWithPassword({ email, password });
+      const { error } = await db.auth.signInWithPassword({
+        email: $("adminEmail").value.trim(),
+        password: $("adminPassword").value
+      });
+
       if (error) throw error;
 
       $("loginView").classList.add("hidden");
       $("dashboard").classList.remove("hidden");
       await loadOrders();
-    } catch (error) {
-      console.error("Erro de autenticação:", error);
-      errorBox.textContent = "Não foi possível entrar. Confirme o e-mail e a palavra-passe do administrador.";
+
+    } catch (err) {
+      console.error("Erro de acesso:", err);
+      msg.textContent = "Não foi possível entrar. Verifica o e-mail e a palavra-passe e confirma se a conta tem acesso de administrador.";
     } finally {
-      button.disabled = false;
-      button.textContent = "Entrar";
+      btn.disabled = false;
+      btn.textContent = "Entrar";
     }
   });
 
   $("logoutBtn").addEventListener("click", async () => {
     await db.auth.signOut();
-    currentOrders = [];
+    orders = [];
     $("dashboard").classList.add("hidden");
     $("loginView").classList.remove("hidden");
     $("adminPassword").value = "";
   });
 
-  $("filterStatus").addEventListener("change", renderOrders);
   $("refreshBtn").addEventListener("click", loadOrders);
+  $("filterStatus").addEventListener("change", renderOrders);
 
   async function loadOrders() {
-    const list = $("ordersList");
-    list.textContent = "A carregar pedidos...";
-    $("adminNotice").classList.remove("show");
+    $("ordersList").textContent = "A carregar pedidos...";
 
     try {
       const { data, error } = await db
-        .from("pedidos")
-        .select("id,codigo,nome,telefone,servico,local_recolha,local_entrega,detalhes,estado,criado_em")
-        .order("criado_em", { ascending: false });
+        .from("vcs_orders")
+        .select("*")
+        .order("created_at", { ascending: false });
 
       if (error) throw error;
-      currentOrders = data || [];
+
+      orders = data || [];
       renderOrders();
-    } catch (error) {
-      console.error("Erro ao consultar pedidos:", error);
-      list.textContent = "Não foi possível carregar os pedidos. Confirme a ligação e as permissões do administrador no Supabase.";
+
+    } catch (err) {
+      console.error("Erro ao carregar pedidos:", err);
+      $("ordersList").textContent =
+        "Não foi possível carregar os pedidos. Confirma as permissões do administrador.";
     }
   }
 
   function renderOrders() {
     const filter = $("filterStatus").value;
-    $("totalCount").textContent = currentOrders.length;
-    $("pendingCount").textContent = currentOrders.filter((order) => order.estado === "Pendente").length;
-    $("doneCount").textContent = currentOrders.filter((order) => order.estado === "Concluído").length;
+
+    $("totalCount").textContent = orders.length;
+    $("pendingCount").textContent =
+      orders.filter(o => o.status === "pendente").length;
+    $("doneCount").textContent =
+      orders.filter(o => o.status === "concluido").length;
 
     const shown = filter === "Todos"
-      ? currentOrders
-      : currentOrders.filter((order) => order.estado === filter);
+      ? orders
+      : orders.filter(o => o.status === filter);
 
     $("ordersList").innerHTML = shown.length
-      ? shown.map((order) => `
+      ? shown.map(o => `
         <article class="order">
           <div class="order-top">
-            <div>
-              <strong>${escapeHtml(order.codigo)} · ${escapeHtml(order.nome)}</strong>
-              <small>${formatDate(order.criado_em)}</small>
-            </div>
+            <strong>${escapeHTML(o.order_number)} · ${escapeHTML(o.customer_name)}</strong>
+            <small>${date(o.created_at)}</small>
           </div>
           <p>
-            <b>${escapeHtml(order.servico)}</b><br>
-            Telefone: ${escapeHtml(order.telefone)}<br>
-            Recolha: ${escapeHtml(order.local_recolha)}<br>
-            Entrega: ${escapeHtml(order.local_entrega)}
-            ${order.detalhes ? "<br>Detalhes: " + escapeHtml(order.detalhes) : ""}
+            Telefone: ${escapeHTML(o.customer_phone)}<br>
+            Recolha: ${escapeHTML(o.pickup_location)}<br>
+            Entrega: ${escapeHTML(o.destination)}<br>
+            Descrição: ${escapeHTML(o.description)}
           </p>
-          <label for="status-${escapeHtml(order.codigo)}">Estado do pedido</label>
-          <select id="status-${escapeHtml(order.codigo)}" class="status-select" data-code="${escapeHtml(order.codigo)}">
-            ${STATUS_OPTIONS.map((status) => `<option value="${status}" ${order.estado === status ? "selected" : ""}>${status}</option>`).join("")}
+          <label>Estado do pedido</label>
+          <select class="status-select" data-id="${escapeHTML(o.id)}">
+            ${statuses.map(([value, label]) =>
+              `<option value="${value}" ${o.status === value ? "selected" : ""}>${label}</option>`
+            ).join("")}
           </select>
         </article>
       `).join("")
-      : '<div class="empty">Ainda não existem pedidos para este filtro.</div>';
+      : '<div class="empty">Ainda não existem pedidos.</div>';
 
-    document.querySelectorAll(".status-select").forEach((select) => {
+    document.querySelectorAll(".status-select").forEach(select => {
       select.addEventListener("change", async () => {
-        const code = select.dataset.code;
-        const newStatus = select.value;
+        const id = select.dataset.id;
+        const status = select.value;
         select.disabled = true;
+
         try {
           const { error } = await db
-            .from("pedidos")
-            .update({ estado: newStatus })
-            .eq("codigo", code);
+            .from("vcs_orders")
+            .update({ status })
+            .eq("id", id);
+
           if (error) throw error;
-          const order = currentOrders.find((item) => item.codigo === code);
-          if (order) order.estado = newStatus;
+
+          const item = orders.find(o => o.id === id);
+          if (item) item.status = status;
           renderOrders();
-        } catch (error) {
-          console.error("Erro ao actualizar estado:", error);
-          showNotice($("adminNotice"), "Não foi possível actualizar o estado do pedido. Tente novamente.", true);
+
+        } catch (err) {
+          console.error(err);
+          notice($("adminNotice"), "Não foi possível actualizar o estado.", true);
           select.disabled = false;
         }
       });
     });
   }
 
-  function formatDate(value) {
-    if (!value) return "Data não disponível";
-    const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? "Data não disponível" : date.toLocaleString("pt-PT");
-  }
-
-  function escapeHtml(value) {
-    return String(value ?? "").replace(/[&<>"']/g, (char) => ({
-      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-    })[char]);
-  }
-
+  // Exportar CSV
   $("exportBtn").addEventListener("click", () => {
     const rows = [
-      ["Código", "Data", "Cliente", "Telefone", "Serviço", "Recolha", "Destino", "Detalhes", "Estado"],
-      ...currentOrders.map((order) => [
-        order.codigo, order.criado_em, order.nome, order.telefone, order.servico,
-        order.local_recolha, order.local_entrega, order.detalhes, order.estado
+      ["Código", "Data", "Cliente", "Telefone", "Recolha", "Destino", "Descrição", "Estado"],
+      ...orders.map(o => [
+        o.order_number, o.created_at, o.customer_name,
+        o.customer_phone, o.pickup_location, o.destination,
+        o.description, o.status
       ])
     ];
-    const csv = rows.map((row) => row.map((value) => '"' + String(value ?? "").replace(/"/g, '""') + '"').join(";")).join("\n");
-    const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" });
+
+    const csv = rows.map(row =>
+      row.map(v => '"' + String(v ?? "").replace(/"/g, '""') + '"').join(";")
+    ).join("\n");
+
+    const blob = new Blob(["\ufeff" + csv], {
+      type: "text/csv;charset=utf-8"
+    });
+
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
@@ -227,7 +328,8 @@
 
   if ("serviceWorker" in navigator) {
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js").catch((error) => console.warn("Service worker:", error));
+      navigator.serviceWorker.register("./sw.js")
+        .catch(err => console.warn("Service Worker:", err));
     });
   }
 })();
