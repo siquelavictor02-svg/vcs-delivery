@@ -37,9 +37,11 @@
   }
   // Recuperação da palavra-passe
   function showRecovery() {
-    $("loginForm").classList.add("hidden");
-    $("recoveryView").classList.remove("hidden");
-  }
+  $("adminModal").classList.remove("hidden");
+  $("loginView").classList.remove("hidden");
+  $("loginForm").classList.add("hidden");
+  $("recoveryView").classList.remove("hidden");
+}
 
   $("recoveryForm").addEventListener("submit", async e => {
     e.preventDefault();
