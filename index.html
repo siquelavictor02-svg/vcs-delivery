@@ -11,7 +11,10 @@
 </head>
 <body>
 <header class="topbar">
-  <div class="brand"><div class="mark">VCS</div><div><strong>VCS DELIVERY</strong><small>MORRUMBENE · MAXIXE</small></div></div>
+  <div class="brand">
+    <div class="mark">VCS</div>
+    <div><strong>VCS DELIVERY</strong><small>MORRUMBENE · MAXIXE</small></div>
+  </div>
   <button class="ghost" id="adminOpen" type="button">Administração</button>
 </header>
 
@@ -24,10 +27,14 @@
   </section>
 
   <section class="panel" id="orderSection">
-    <div class="section-head"><div><span class="step">01 / PEDIDO</span><h2>Solicitar entrega</h2></div><span class="pill">Cliente</span></div>
+    <div class="section-head">
+      <div><span class="step">01 / PEDIDO</span><h2>Solicitar entrega</h2></div>
+      <span class="pill">Cliente</span>
+    </div>
     <form id="orderForm">
       <label for="customer">Seu nome</label>
       <input id="customer" name="customer" required autocomplete="name" placeholder="Nome completo">
+
       <div class="two">
         <div>
           <label for="phone">Telefone</label>
@@ -46,12 +53,16 @@
           </select>
         </div>
       </div>
+
       <label for="pickup">Local de recolha</label>
       <input id="pickup" name="pickup" required placeholder="Onde devemos recolher?">
+
       <label for="destination">Local de entrega</label>
       <input id="destination" name="destination" required placeholder="Onde devemos entregar?">
+
       <label for="details">Descrição do pedido</label>
       <textarea id="details" name="details" rows="3" placeholder="Indique o que deve ser recolhido/comprado ou outras instruções."></textarea>
+
       <button class="primary full" id="sendOrderBtn" type="submit">Enviar pedido</button>
       <p class="hint">A equipa VCS entrará em contacto para confirmar disponibilidade e preço antes da entrega.</p>
       <div id="customerNotice" class="notice" role="status" aria-live="polite"></div>
@@ -74,14 +85,34 @@
       <span class="step">ÁREA RESTRITA</span>
       <h2>Painel de administração</h2>
       <p class="muted">Entre com o e-mail e a palavra-passe do administrador.</p>
+
       <form id="loginForm">
         <label for="adminEmail">E-mail</label>
         <input id="adminEmail" type="email" autocomplete="username" required placeholder="E-mail de administrador">
+
         <label for="adminPassword">Palavra-passe</label>
         <input id="adminPassword" type="password" autocomplete="current-password" required placeholder="Palavra-passe">
+
         <button class="primary full" id="loginBtn" type="submit">Entrar</button>
       </form>
       <div id="loginError" class="error" role="alert"></div>
+    </div>
+
+    <div id="recoveryView" class="hidden">
+      <span class="step">SEGURANÇA DA CONTA</span>
+      <h2>Nova palavra-passe</h2>
+      <p class="muted">Introduza e confirme a sua nova palavra-passe.</p>
+
+      <form id="recoveryForm">
+        <label for="newPassword">Nova palavra-passe</label>
+        <input id="newPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="Mínimo de 8 caracteres">
+
+        <label for="confirmPassword">Confirmar palavra-passe</label>
+        <input id="confirmPassword" type="password" minlength="8" autocomplete="new-password" required placeholder="Repita a palavra-passe">
+
+        <button class="primary full" id="recoveryBtn" type="submit">Guardar nova palavra-passe</button>
+      </form>
+      <div id="recoveryMessage" class="notice" role="status" aria-live="polite"></div>
     </div>
 
     <div id="dashboard" class="hidden">
@@ -89,22 +120,26 @@
         <div><span class="step">VCS / GESTÃO</span><h2>Pedidos recebidos</h2></div>
         <button class="ghost" id="logoutBtn" type="button">Sair</button>
       </div>
+
       <div class="stats">
         <div><b id="totalCount">0</b><small>Total</small></div>
         <div><b id="pendingCount">0</b><small>Pendentes</small></div>
         <div><b id="doneCount">0</b><small>Concluídos</small></div>
       </div>
+
       <div class="toolbar">
         <select id="filterStatus">
           <option value="Todos">Todos os estados</option>
-          <option>Pendente</option>
-          <option>Em andamento</option>
-          <option>Concluído</option>
-          <option>Cancelado</option>
+          <option value="pendente">Pendente</option>
+          <option value="aceite">Aceite</option>
+          <option value="rejeitado">Rejeitado</option>
+          <option value="em_andamento">Em andamento</option>
+          <option value="concluido">Concluído</option>
         </select>
         <button class="ghost" id="refreshBtn" type="button">Actualizar</button>
         <button class="ghost" id="exportBtn" type="button">Exportar CSV</button>
       </div>
+
       <div id="adminNotice" class="notice" role="status" aria-live="polite"></div>
       <div id="ordersList" class="orders-list"></div>
       <p class="hint">Os pedidos são guardados na base de dados online da VCS Delivery.</p>
