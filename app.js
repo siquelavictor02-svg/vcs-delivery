@@ -73,8 +73,8 @@
 
       notice(msg, "Palavra-passe alterada com sucesso. Já pode entrar na administração.");
 
-      $("recoveryForm").classList.add("hidden");
-      $("loginForm").classList.remove("hidden");
+$("recoveryView").classList.add("hidden");
+$("loginForm").classList.remove("hidden");
 
     } catch (err) {
       console.error(err);
