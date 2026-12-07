@@ -35,10 +35,6 @@
       ? new Date(value).toLocaleString("pt-PT")
       : "Data indisponível";
   }
-
-  // Recuperação da palavra-passe
-  function showRecovery() {
-   
   // Recuperação da palavra-passe
   function showRecovery() {
     $("loginForm").classList.add("hidden");
