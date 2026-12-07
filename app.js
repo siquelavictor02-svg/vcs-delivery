@@ -38,79 +38,60 @@
 
   // Recuperação da palavra-passe
   function showRecovery() {
-    $("loginView").classList.remove("hidden");
+   
+  // Recuperação da palavra-passe
+  function showRecovery() {
+    $("loginForm").classList.add("hidden");
+    $("recoveryView").classList.remove("hidden");
+  }
 
-    let box = $("recoveryView");
+  $("recoveryForm").addEventListener("submit", async e => {
+    e.preventDefault();
 
-    if (!box) {
-      box = document.createElement("section");
-      box.id = "recoveryView";
-      box.innerHTML = `
-        <h2>Nova palavra-passe</h2>
-        <p class="muted">Define uma nova palavra-passe para a administração.</p>
-        <form id="recoveryForm">
-          <label for="newPassword">Nova palavra-passe</label>
-          <input id="newPassword" type="password" minlength="8" required>
-          <label for="confirmPassword">Confirmar palavra-passe</label>
-          <input id="confirmPassword" type="password" minlength="8" required>
-          <button class="primary full" type="submit" id="recoveryBtn">
-            Guardar nova palavra-passe
-          </button>
-        </form>
-        <div id="recoveryMessage" class="notice"></div>
-      `;
-      $("loginView").appendChild(box);
+    const password = $("newPassword").value;
+    const confirm = $("confirmPassword").value;
+    const btn = $("recoveryBtn");
+    const msg = $("recoveryMessage");
 
-      $("recoveryForm").addEventListener("submit", async e => {
-        e.preventDefault();
-
-        const password = $("newPassword").value;
-        const confirm = $("confirmPassword").value;
-        const btn = $("recoveryBtn");
-        const msg = $("recoveryMessage");
-
-        if (password.length < 8) {
-          notice(msg, "A palavra-passe deve ter pelo menos 8 caracteres.", true);
-          return;
-        }
-
-        if (password !== confirm) {
-          notice(msg, "As palavras-passe não coincidem.", true);
-          return;
-        }
-
-        btn.disabled = true;
-        btn.textContent = "A guardar...";
-
-        try {
-          const { error } = await db.auth.updateUser({
-            password
-          });
-          if (error) throw error;
-
-          notice(msg, "Palavra-passe alterada com sucesso. Já podes entrar na administração.");
-          $("loginForm").classList.remove("hidden");
-          box.classList.add("hidden");
-        } catch (err) {
-          console.error(err);
-          notice(msg, "Não foi possível alterar a palavra-passe. Pede um novo link de recuperação.", true);
-        } finally {
-          btn.disabled = false;
-          btn.textContent = "Guardar nova palavra-passe";
-        }
-      });
+    if (password.length < 8) {
+      notice(msg, "A palavra-passe deve ter pelo menos 8 caracteres.", true);
+      return;
     }
 
-    $("loginForm").classList.add("hidden");
-    box.classList.remove("hidden");
-  }
+    if (password !== confirm) {
+      notice(msg, "As palavras-passe não coincidem.", true);
+      return;
+    }
+
+    btn.disabled = true;
+    btn.textContent = "A guardar...";
+
+    try {
+      const { error } = await db.auth.updateUser({
+        password: password
+      });
+
+      if (error) throw error;
+
+      notice(msg, "Palavra-passe alterada com sucesso. Já pode entrar na administração.");
+
+      $("recoveryForm").classList.add("hidden");
+      $("loginForm").classList.remove("hidden");
+
+    } catch (err) {
+      console.error(err);
+      notice(msg, "Não foi possível alterar a palavra-passe. Peça um novo link de recuperação.", true);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Guardar nova palavra-passe";
+    }
+  });
 
   db.auth.onAuthStateChange((event) => {
     if (event === "PASSWORD_RECOVERY") {
       showRecovery();
     }
   });
-
   // Página do cliente
   $("orderForm").addEventListener("submit", async e => {
     e.preventDefault();
