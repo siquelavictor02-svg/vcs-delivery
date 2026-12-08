@@ -124,9 +124,9 @@ if (error) throw error;
 notice(msg, "Pedido enviado com sucesso! A equipa VCS entrará em contacto.");
       form.reset();
 
-    } catch (err) {
-      console.error("Erro ao enviar pedido:", err);
-      notice(msg, "Não foi possível enviar o pedido. Tente novamente.", true);
+} catch (err) {
+  console.error("Erro ao enviar pedido:", err);
+  notice(msg, "ERRO: " + (err.message || String(err)), true);
     } finally {
       btn.disabled = false;
       btn.textContent = "Enviar pedido";
