@@ -108,23 +108,20 @@ $("loginForm").classList.remove("hidden");
         data.details ? "Detalhes: " + data.details : ""
       ].filter(Boolean).join("\n");
 
-      const { data: result, error } = await db
-        .from("vcs_orders")
-        .insert({
-          customer_name: data.customer.trim(),
-          customer_phone: data.phone.trim(),
-          pickup_location: data.pickup.trim(),
-          destination: data.destination.trim(),
-          description,
-          status: "pendente"
-        })
-        .select("order_number")
-        .single();
+      const { error } = await db
+  .from("vcs_orders")
+  .insert({
+    customer_name: data.customer.trim(),
+    customer_phone: data.phone.trim(),
+    pickup_location: data.pickup.trim(),
+    destination: data.destination.trim(),
+    description,
+    status: "pendente"
+  });
 
-      if (error) throw error;
+if (error) throw error;
 
-      notice(msg, "Pedido " + result.order_number +
-        " enviado com sucesso! A equipa VCS entrará em contacto.");
+notice(msg, "Pedido enviado com sucesso! A equipa VCS entrará em contacto.");
       form.reset();
 
     } catch (err) {
